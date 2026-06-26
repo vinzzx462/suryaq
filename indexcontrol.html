@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SURXRAT V5 - Master</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+        body{font-family:-apple-system,sans-serif;background:#0a0a12;display:flex;justify-content:center;align-items:center;min-height:100vh;color:#fff;padding:16px}
+        .container{width:100%;max-width:420px;background:linear-gradient(160deg,#12121f,#1a1a2e);border-radius:42px;padding:24px 20px 28px;border:1px solid rgba(255,255,255,0.04);min-height:580px}
+        .header{text-align:center;padding:4px 0 16px;border-bottom:1px solid rgba(255,255,255,0.03);margin-bottom:16px}
+        .header h1{font-size:24px;font-weight:700;background:linear-gradient(135deg,#fbbf24,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+        .header .sub{font-size:12px;color:#666}
+        .login-box{background:rgba(255,255,255,0.03);border-radius:24px;padding:24px 20px;border:1px solid rgba(255,255,255,0.05);margin:12px 0}
+        .login-box input{width:100%;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.05);color:#fff;font-size:15px;outline:none;margin-bottom:10px}
+        .login-box input:focus{border-color:#fbbf24}
+        .login-box input::placeholder{color:#555}
+        .btn-login{width:100%;padding:14px;border-radius:14px;border:none;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#0a0a12;font-weight:700;font-size:16px;cursor:pointer}
+        .btn-login:active{transform:scale(0.97)}
+        .btn-login:disabled{opacity:0.5}
+        .btn-login.daftar{background:rgba(255,255,255,0.05);color:#fff}
+        .btn-login.logout{background:rgba(248,113,113,0.2);color:#f87171}
+        .device-stats{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+        .device-stats .stat{flex:1;min-width:60px;text-align:center;padding:8px;background:rgba(255,255,255,0.03);border-radius:12px;border:1px solid rgba(255,255,255,0.04)}
+        .device-stats .stat .num{font-size:20px;font-weight:700;color:#fbbf24}
+        .device-stats .stat .label{font-size:9px;color:#666}
+        .device-item{display:flex;align-items:center;gap:12px;padding:12px 14px;background:rgba(255,255,255,0.03);border-radius:14px;margin-bottom:6px;border:1px solid rgba(255,255,255,0.04);cursor:pointer;transition:all 0.2s}
+        .device-item:active{transform:scale(0.97)}
+        .device-item .info{flex:1}
+        .device-item .info .name{font-size:14px;font-weight:600}
+        .device-item .info .ip{font-size:10px;color:#666}
+        .device-item .status{font-size:9px;padding:2px 10px;border-radius:20px}
+        .device-item .status.online{background:rgba(74,222,128,0.15);color:#4ade80}
+        .device-item .status.offline{background:rgba(248,113,113,0.15);color:#f87171}
+        .device-item .battery{font-size:12px;color:#fbbf24}
+        .bottom-nav{display:flex;justify-content:space-around;padding:12px 0 0;border-top:1px solid rgba(255,255,255,0.03);margin-top:16px}
+        .bottom-nav .nav-item{text-align:center;color:#666;font-size:10px;cursor:pointer;padding:4px 12px}
+        .bottom-nav .nav-item.active{color:#fbbf24}
+        .bottom-nav .nav-item .icon{font-size:20px;display:block}
+        .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(80px);background:rgba(0,0,0,0.88);padding:12px 28px;border-radius:40px;font-size:13px;color:#fff;transition:all 0.4s;opacity:0;pointer-events:none;z-index:100}
+        .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+        .hidden{display:none!important}
+        @media(max-width:420px){.container{padding:16px}.device-stats{gap:4px}.device-stats .stat{padding:6px}}
+    </style>
+</head>
+<body>
+<div class="container" id="app">
+    <div class="header">
+        <h1>🔴 SURXRAT V5</h1>
+        <div class="sub" id="userEmail">Masuk untuk kontrol</div>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="loginSection">
+        <div class="login-box">
+            <input type="email" id="emailInput" placeholder="📧 Email">
+            <input type="password" id="passInput" placeholder="🔑 Password">
+            <button class="btn-login" id="loginBtn">🚀 MASUK</button>
+            <button class="btn-login daftar" id="registerBtn">📝 DAFTAR</button>
+        </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashboardSection" class="hidden">
+        <div class="device-stats" id="deviceStats">
+            <div class="stat"><div class="num" id="totalDevices">0</div><div class="label">SEMUA</div></div>
+            <div class="stat"><div class="num" id="onlineDevices">0</div><div class="label">ONLINE</div></div>
+            <div class="stat"><div class="num" id="offlineDevices">0</div><div class="label">OFFLINE</div></div>
+            <div class="stat"><div class="num" id="favDevices">0</div><div class="label">FAVORIT</div></div>
+        </div>
+        <div id="deviceList"></div>
+        <div class="bottom-nav">
+            <div class="nav-item active" data-tab="beranda"><span class="icon">🏠</span>BERANDA</div>
+            <div class="nav-item" data-tab="profil"><span class="icon">👤</span>PROFIL</div>
+        </div>
+    </div>
+
+    <!-- PROFIL -->
+    <div id="profilSection" class="hidden">
+        <div style="text-align:center;padding:20px 0">
+            <div style="font-size:60px">👤</div>
+            <div style="font-size:18px;font-weight:600" id="profilEmail">-</div>
+            <div style="font-size:12px;color:#666">Device Terdaftar: <span id="profilDeviceCount">0</span></div>
+            <button class="btn-login logout" id="logoutBtn" style="margin-top:16px">🚪 KELUAR</button>
+        </div>
+        <div class="bottom-nav">
+            <div class="nav-item" data-tab="beranda"><span class="icon">🏠</span>BERANDA</div>
+            <div class="nav-item active" data-tab="profil"><span class="icon">👤</span>PROFIL</div>
+        </div>
+    </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+// ===== 🔥 FIREBASE CONFIG - PAKAI PUNYA KAMU! =====
+const firebaseConfig = {
+    apiKey: "AIzaSyCGcFuOc7of4o_ugX1anO8NYQqOZGjYaoU",
+    authDomain: "surxratv5-f9dde.firebaseapp.com",
+    projectId: "surxratv5-f9dde",
+    storageBucket: "surxratv5-f9dde.firebasestorage.app",
+    messagingSenderId: "266569267954",
+    appId: "1:266569267954:web:58ff9602271ad1fd416e6b",
+    measurementId: "G-BF4LHE0M1Q"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+const ROOM = 'surxrat_v5';
+
+let currentUser = null;
+let devices = {};
+let selectedDevice = null;
+
+const $ = id => document.getElementById(id);
+const toast = $('toast');
+let toastTimer = null;
+
+function showToast(msg, duration = 2000) {
+    if (toastTimer) clearTimeout(toastTimer);
+    toast.textContent = msg;
+    toast.classList.add('show');
+    toastTimer = setTimeout(() => toast.classList.remove('show'), duration);
+}
+
+// ===== AUTH =====
+$('loginBtn').onclick = function() {
+    const email = $('emailInput').value.trim();
+    const pass = $('passInput').value.trim();
+    if (!email || !pass) { showToast('⚠️ Isi email & password!'); return; }
+    this.disabled = true;
+    this.textContent = '⏳';
+    auth.signInWithEmailAndPassword(email, pass)
+        .then(() => { showToast('✅ Login berhasil!'); this.textContent = '🚀 MASUK'; this.disabled = false; })
+        .catch(err => { showToast('❌ ' + err.message); this.textContent = '🚀 MASUK'; this.disabled = false; });
+};
+
+$('registerBtn').onclick = function() {
+    const email = $('emailInput').value.trim();
+    const pass = $('passInput').value.trim();
+    if (!email || !pass) { showToast('⚠️ Isi email & password!'); return; }
+    if (pass.length < 6) { showToast('⚠️ Password minimal 6 karakter!'); return; }
+    this.disabled = true;
+    this.textContent = '⏳';
+    auth.createUserWithEmailAndPassword(email, pass)
+        .then(() => { showToast('✅ Akun dibuat! Silakan login.'); this.textContent = '📝 DAFTAR'; this.disabled = false; })
+        .catch(err => { showToast('❌ ' + err.message); this.textContent = '📝 DAFTAR'; this.disabled = false; });
+};
+
+$('logoutBtn').onclick = function() {
+    auth.signOut();
+    showToast('🚪 Keluar');
+};
+
+// ===== AUTH STATE =====
+auth.onAuthStateChanged(user => {
+    if (user) {
+        currentUser = user;
+        $('loginSection').classList.add('hidden');
+        $('dashboardSection').classList.remove('hidden');
+        $('userEmail').textContent = '👤 ' + user.email;
+        $('profilEmail').textContent = user.email;
+        loadDevices();
+        listenDevices();
+    } else {
+        currentUser = null;
+        $('loginSection').classList.remove('hidden');
+        $('dashboardSection').classList.add('hidden');
+        $('profilSection').classList.add('hidden');
+        devices = {};
+        renderDevices();
+    }
+});
+
+// ===== NAVIGATION =====
+document.querySelectorAll('.nav-item').forEach(item => {
+    item.onclick = function() {
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        this.classList.add('active');
+        const tab = this.dataset.tab;
+        if (tab === 'beranda') {
+            $('dashboardSection').classList.remove('hidden');
+            $('profilSection').classList.add('hidden');
+        } else if (tab === 'profil') {
+            $('dashboardSection').classList.add('hidden');
+            $('profilSection').classList.remove('hidden');
+        }
+    };
+});
+
+// ===== LOAD DEVICES =====
+function loadDevices() {
+    if (!currentUser) return;
+    db.ref(ROOM + '/users/' + currentUser.uid + '/devices').once('value')
+        .then(snap => {
+            const data = snap.val();
+            if (data) {
+                Object.keys(data).forEach(key => {
+                    const d = data[key];
+                    const now = Date.now();
+                    const lastSeen = d.lastSeen || 0;
+                    d.status = (now - lastSeen > 20000) ? 'offline' : 'online';
+                    devices[key] = d;
+                });
+            }
+            renderDevices();
+        });
+}
+
+function listenDevices() {
+    if (!currentUser) return;
+    db.ref(ROOM + '/users/' + currentUser.uid + '/devices').on('value', snap => {
+        const data = snap.val();
+        if (data) {
+            Object.keys(data).forEach(key => {
+                const d = data[key];
+                const now = Date.now();
+                const lastSeen = d.lastSeen || 0;
+                d.status = (now - lastSeen > 20000) ? 'offline' : 'online';
+                devices[key] = d;
+            });
+        }
+        renderDevices();
+    });
+}
+
+// ===== RENDER DEVICES =====
+function renderDevices() {
+    const arr = Object.values(devices);
+    const online = arr.filter(d => d.status === 'online').length;
+    const offline = arr.filter(d => d.status === 'offline').length;
+    $('totalDevices').textContent = arr.length;
+    $('onlineDevices').textContent = online;
+    $('offlineDevices').textContent = offline;
+    $('favDevices').textContent = arr.filter(d => d.fav).length;
+    $('profilDeviceCount').textContent = arr.length;
+
+    if (arr.length === 0) {
+        $('deviceList').innerHTML = `<div style="text-align:center;color:#555;padding:30px 0;font-size:13px">📡 Belum ada perangkat terhubung</div>`;
+        return;
+    }
+
+    let html = '';
+    arr.forEach(d => {
+        const statusClass = d.status === 'online' ? 'online' : 'offline';
+        const statusText = d.status === 'online' ? '🟢 ONLINE' : '🔴 OFFLINE';
+        html += `
+            <div class="device-item" data-id="${d.id}">
+                <div class="info">
+                    <div class="name">${d.name || 'Unknown'}</div>
+                    <div class="ip">${d.ip || '0.0.0.0'} ${d.location || ''}</div>
+                </div>
+                <span class="battery">🔋${d.battery || '?'}%</span>
+                <span class="status ${statusClass}">${statusText}</span>
+            </div>
+        `;
+    });
+    $('deviceList').innerHTML = html;
+
+    document.querySelectorAll('.device-item').forEach(el => {
+        el.onclick = function() {
+            const id = this.dataset.id;
+            const device = devices[id];
+            if (!device) return;
+            if (device.status !== 'online') { showToast('⚠️ Perangkat offline!'); return; }
+            selectedDevice = device;
+            openControlPage(device);
+        };
+    });
+}
+
+// ===== OPEN CONTROL PAGE =====
+function openControlPage(device) {
+    const controlHTML = `
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kontrol - ${device.name}</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"><\/script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"><\/script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"><\/script>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+        body{font-family:-apple-system,sans-serif;background:#0a0a12;display:flex;justify-content:center;align-items:center;min-height:100vh;color:#fff;padding:16px}
+        .container{width:100%;max-width:420px;background:linear-gradient(160deg,#12121f,#1a1a2e);border-radius:42px;padding:20px 16px 24px;border:1px solid rgba(255,255,255,0.04)}
+        .header{display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.03);margin-bottom:16px}
+        .header .back{font-size:24px;cursor:pointer}
+        .header .info{flex:1}
+        .header .info .name{font-size:16px;font-weight:600}
+        .header .info .ip{font-size:11px;color:#666}
+        .header .battery{font-size:14px;color:#fbbf24}
+        .device-detail{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px;padding:12px;background:rgba(255,255,255,0.02);border-radius:16px;border:1px solid rgba(255,255,255,0.04)}
+        .device-detail .item{flex:1;min-width:80px;text-align:center}
+        .device-detail .item .val{font-size:13px;font-weight:600;color:#fbbf24}
+        .device-detail .item .lbl{font-size:9px;color:#666}
+        .menu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+        .menu-item{padding:14px 6px;background:rgba(255,255,255,0.03);border-radius:14px;border:1px solid rgba(255,255,255,0.04);text-align:center;cursor:pointer}
+        .menu-item:active{transform:scale(0.95)}
+        .menu-item .icon{font-size:28px;display:block;margin-bottom:4px}
+        .menu-item .label{font-size:10px;color:#aaa}
+        .btn-aksi{padding:12px;background:rgba(255,255,255,0.03);border-radius:14px;border:1px solid rgba(255,255,255,0.04);text-align:center;cursor:pointer;margin-top:4px}
+        .btn-aksi:active{transform:scale(0.95)}
+        .btn-aksi .icon{font-size:20px}
+        .btn-aksi .label{font-size:11px;color:#aaa;display:block}
+        .bottom-nav{display:flex;justify-content:space-around;padding:12px 0 0;border-top:1px solid rgba(255,255,255,0.03);margin-top:12px}
+        .bottom-nav .nav-item{text-align:center;color:#666;font-size:9px;cursor:pointer;padding:4px 8px}
+        .bottom-nav .nav-item.active{color:#fbbf24}
+        .bottom-nav .nav-item .icon{font-size:18px;display:block}
+        .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(80px);background:rgba(0,0,0,0.88);padding:10px 24px;border-radius:30px;font-size:12px;color:#fff;transition:all 0.4s;opacity:0;pointer-events:none;z-index:100}
+        .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+        .hidden{display:none!important}
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <span class="back" onclick="window.close()">←</span>
+        <div class="info">
+            <div class="name">${device.name}</div>
+            <div class="ip">${device.ip} • ${device.location || ''}</div>
+        </div>
+        <span class="battery">🔋${device.battery || '?'}%</span>
+    </div>
+
+    <div class="device-detail">
+        <div class="item"><div class="val">${device.battery || '?'}%</div><div class="lbl">BATERAI</div></div>
+        <div class="item"><div class="val">${device.android || '?'}</div><div class="lbl">ANDROID</div></div>
+        <div class="item"><div class="val">${device.network || 'WiFi'}</div><div class="lbl">JARINGAN</div></div>
+        <div class="item"><div class="val">${device.sim || 'TELKOMSEL'}</div><div class="lbl">SIM</div></div>
+    </div>
+
+    <div style="font-size:12px;color:#4ade80;text-align:center;margin:4px 0">🔴 REAL-TIME UPDATE ACTIVE</div>
+
+    <div class="menu-grid">
+        <div class="menu-item" data-action="senter"><span class="icon">🔦</span><span class="label">NYALAKAN SENTER</span></div>
+        <div class="menu-item" data-action="getar"><span class="icon">📳</span><span class="label">GETARKAN</span></div>
+        <div class="menu-item" data-action="toast"><span class="icon">💬</span><span class="label">TEKS LAYAR</span></div>
+        <div class="menu-item" data-action="lock"><span class="icon">🔒</span><span class="label">KUNCI HP</span></div>
+        <div class="menu-item" data-action="unlock"><span class="icon">🔓</span><span class="label">UNLOCK HP</span></div>
+        <div class="menu-item" data-action="tts"><span class="icon">🔊</span><span class="label">KIRIM SUARA</span></div>
+        <div class="menu-item" data-action="call"><span class="icon">📞</span><span class="label">PANGGIL</span></div>
+        <div class="menu-item" data-action="wallpaper"><span class="icon">🖼️</span><span class="label">WALLPAPER</span></div>
+        <div class="menu-item" data-action="music"><span class="icon">🎵</span><span class="label">PUTAR MUSIK</span></div>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item active"><span class="icon">🏠</span>BERANDA</div>
+        <div class="nav-item"><span class="icon">🎮</span>KONTROL</div>
+        <div class="nav-item"><span class="icon">👤</span>PROFIL</div>
+    </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const firebaseConfig = ${JSON.stringify(firebaseConfig)};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+const ROOM = 'surxrat_v5';
+const DEVICE_ID = '${device.id}';
+const MASTER_ID = '${currentUser.uid}';
+
+let toastTimer = null;
+const toast = document.getElementById('toast');
+function showToast(msg, duration = 2000) {
+    if (toastTimer) clearTimeout(toastTimer);
+    toast.textContent = msg;
+    toast.classList.add('show');
+    toastTimer = setTimeout(() => toast.classList.remove('show'), duration);
+}
+
+function sendCommand(action, value = null) {
+    const ref = db.ref(ROOM + '/commands/' + DEVICE_ID);
+    ref.set({
+        action: action,
+        value: value,
+        from: MASTER_ID,
+        timestamp: firebase.database.ServerValue.TIMESTAMP
+    });
+    showToast('📤 ' + action + ' dikirim!', 1000);
+}
+
+document.querySelectorAll('.menu-item').forEach(el => {
+    el.onclick = function() {
+        const action = this.dataset.action;
+        if (action === 'senter') sendCommand('senter');
+        else if (action === 'getar') sendCommand('vibrate');
+        else if (action === 'toast') {
+            const msg = prompt('📝 Masukkan pesan:');
+            if (msg) sendCommand('toast', msg);
+        } else if (action === 'lock') {
+            const pin = prompt('🔑 Buat PIN (contoh: 1234):');
+            if (pin) sendCommand('lock', { locked: true, password: pin });
+        } else if (action === 'unlock') {
+            const pin = prompt('🔑 Masukkan PIN:');
+            if (pin) sendCommand('lock', { locked: false, password: pin });
+        } else if (action === 'tts') {
+            const text = prompt('🔊 Teks untuk disuarakan:');
+            if (text) sendCommand('tts', text);
+        } else if (action === 'call') {
+            const num = prompt('📞 Nomor tujuan:');
+            if (num) sendCommand('call', num);
+        } else if (action === 'wallpaper') {
+            const url = prompt('🖼️ URL gambar:');
+            if (url) sendCommand('wallpaper', url);
+        } else if (action === 'music') {
+            const url = prompt('🎵 URL audio:');
+            if (url) sendCommand('music', url);
+        }
+    };
+});
+
+// Listen for responses
+db.ref(ROOM + '/responses/' + DEVICE_ID).on('value', snap => {
+    const data = snap.val();
+    if (data) {
+        if (data.action === 'senter') showToast(data.value ? '💡 SENTER ON' : '💡 SENTER OFF');
+        if (data.action === 'toast') showToast('💬 ' + data.value);
+        if (data.action === 'lock') showToast(data.value ? '🔒 TERKUNCI!' : '🔓 TERBUKA!');
+        if (data.action === 'tts') showToast('🔊 Suara dikirim!');
+        if (data.action === 'call') showToast('📞 Memanggil...');
+        if (data.action === 'wallpaper') showToast('🖼️ Wallpaper diubah!');
+        if (data.action === 'music') showToast('🎵 Musik diputar!');
+        snap.ref.remove();
+    }
+});
+
+console.log('🎮 Control page for ${device.name}');
+<\/script>
+</body>
+</html>
+    `;
+
+    const win = window.open('', '_blank');
+    if (win) {
+        win.document.write(controlHTML);
+        win.document.close();
+    } else {
+        showToast('⚠️ Izinkan popup!');
+    }
+}
+
+console.log('🔴 SURXRAT V5 Master Ready');
+<\/script>
+</body>
+</html>
